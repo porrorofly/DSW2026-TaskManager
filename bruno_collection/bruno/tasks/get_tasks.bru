@@ -1,0 +1,23 @@
+meta {
+  name: Get Tasks (Filtered & Paginated)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/tasks?priority=high&skip=0&limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  priority: high
+  skip: 0
+  limit: 10
+  ~status: in_progress
+  ~search: database
+}
+
+assert {
+  res.status: eq 200
+}

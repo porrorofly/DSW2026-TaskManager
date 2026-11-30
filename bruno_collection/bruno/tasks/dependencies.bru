@@ -1,0 +1,19 @@
+meta {
+  name: dependencies
+  type: http
+  seq: 5
+}
+
+get {
+  url: http://localhost:8000/tasks/:task_id/dependencies
+  body: none
+  auth: inherit
+}
+
+params:path {
+  task_id: 3
+}
+
+settings {
+  encodeUrl: true
+}

@@ -78,6 +78,7 @@ async def get_tasks(
         str | None, 
         Query(max_length=50, description="Case-insensitive search by task title")
     ] = None,
+    assignee:Annotated[str | None, Query(min_length=3, max_length=30, description="Filter tasks assigned to a specific username")] = None,
     
     # Parámetros de paginación robustos
     skip: Annotated[int, Query(ge=0, description="Number of tasks to skip (offset)")] = 0,
@@ -99,9 +100,31 @@ async def get_tasks(
     if search:
         search_lower = search.lower()
         filtered_tasks = [t for t in filtered_tasks if search_lower in t["title"].lower()]
+    if assignee:
+        assignee_lower=assignee.lower()
+        filtered_tasks=[t for t in filtered_tasks if assignee_lower in t["assignee"].lower()]
 
     # Retornar el fragmento paginado: desde offset (skip) hasta offset + limit
     return filtered_tasks[skip : skip + limit]
+@app.get("/tasks/{task_id}/dependencies", tags=["Tasks"])
+async def get_task_dependencies(task_id: TaskIdPath) -> list[dict]:
+    """Retrieve full task objects that the specified task depends on."""
+    task = next((t for t in TASKS if t["id"] == task_id), None)
+
+    if task is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task with id {task_id} not found",
+        )
+
+    if task["is_start_node"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Start node tasks do not have prior dependencies",
+        )
+
+    dependency_ids = task["depends_on"]
+    return [t for t in TASKS if t["id"] in dependency_ids]
 # 1. Ruta estática (¡siempre antes que /tasks/{task_id}!)
 @app.get("/tasks/start-nodes", tags=["Tasks"])
 async def get_start_node_tasks() -> list[dict]:
