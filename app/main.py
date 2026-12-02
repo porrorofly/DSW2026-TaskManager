@@ -1,26 +1,14 @@
+from datetime import datetime, timezone
 from typing import Annotated
-from fastapi import FastAPI, HTTPException, Path, Query, status
-from enum import StrEnum
+from fastapi import FastAPI, HTTPException, Path, status
 
+from app.schemas import TaskCreate, TaskPriority, TaskPublic, TaskStatus, TaskUpdate
 app = FastAPI(
     title="TaskFlow RESTful API",
     description="Project and sequential task workflow management API with dependencies and PDF attachments.",
     version="1.0.0",
 )
 
-
-# --- ENUMERACIONES (Inglés técnico) ---
-class TaskStatus(StrEnum):
-    PENDING = "pending"
-    IN_PROGRESS = "in_progress"
-    COMPLETED = "completed"
-    BLOCKED = "blocked"
-
-
-class TaskPriority(StrEnum):
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
 
 
 # --- DATOS INICIALES EN MEMORIA (Proyectos 1:N Tareas, y Dependencias entre Tareas) ---
@@ -138,7 +126,67 @@ async def get_tasks(
 
     return filtered_tasks[skip : skip + limit]
 
+@app.post(
+    "/tasks",
+    response_model=TaskPublic,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Tasks"],
+)
+async def create_task(task_in: TaskCreate) -> dict:
+    """Create a new task in pending status and assign a server-generated ID."""
+    new_id = max((t["id"] for t in TASKS), default=0) + 1
 
+    # Convertimos el DTO de entrada a diccionario y añadimos los campos del servidor
+    new_task = {
+        **task_in.model_dump(),
+        "id": new_id,
+        "status": TaskStatus.PENDING,
+        "created_at": datetime.now(timezone.utc),
+        "attachments": [],
+        "_internal_audit": "CONFIDENTIAL_AUTO",
+    }
+    TASKS.append(new_task)
+    return new_task  # FastAPI filtra "_internal_audit" gracias a response_model=TaskPublic
+
+
+# --- 2. UPDATE PARCIAL: Modificar solo los campos enviados (PATCH /tasks/{task_id}) ---
+@app.patch(
+    "/tasks/{task_id}",
+    response_model=TaskPublic,
+    tags=["Tasks"],
+)
+async def update_task(task_id: TaskIdPath, task_in: TaskUpdate) -> dict:
+    """Partially update an existing task using exclude_unset=True."""
+    for task in TASKS:
+        if task["id"] == task_id:
+            # Extraemos SOLO las propiedades que el cliente envió en su JSON
+            update_data = task_in.model_dump(exclude_unset=True)
+            task.update(update_data)
+            return task
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Task with id {task_id} not found",
+    )
+
+
+# --- 3. DELETE: Eliminar una tarea (DELETE /tasks/{task_id} -> 204 No Content) ---
+@app.delete(
+    "/tasks/{task_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Tasks"],
+)
+async def delete_task(task_id: TaskIdPath) -> None:
+    """Delete a task by ID. Returns 204 No Content with an empty body."""
+    for index, task in enumerate(TASKS):
+        if task["id"] == task_id:
+            TASKS.pop(index)
+            return None
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Task with id {task_id} not found",
+    )
 # 1. Ruta estática (¡siempre antes que /tasks/{task_id}!)
 @app.get("/tasks/start-nodes", tags=["Tasks"])
 async def get_start_node_tasks() -> list[dict]:
