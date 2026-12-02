@@ -1,0 +1,28 @@
+meta {
+  name: get_tasks_bad_status.bru
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/tasks?limit=500&status=kkfu
+  body: none
+  auth: inherit
+}
+
+params:query {
+  limit: 500
+  status: kkfu
+  ~priority: high
+  ~skip: 0
+  ~search: database
+}
+
+assert {
+  res.status: eq 422
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

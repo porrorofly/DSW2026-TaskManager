@@ -1,0 +1,25 @@
+meta {
+  name: get_tasks_dependencies_start_node
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/tasks/:task_id/dependencies
+  body: none
+  auth: inherit
+}
+
+params:path {
+  task_id: 1
+}
+
+assert {
+  res.status: eq 400
+  res.body.detail: contains start node
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

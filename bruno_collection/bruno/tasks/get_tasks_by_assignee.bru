@@ -1,0 +1,19 @@
+meta {
+  name: Get Tasks by Assignee
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/tasks?assignee=ana.dev
+  body: none
+  auth: none
+}
+
+params:query {
+  assignee: ana.dev
+}
+
+assert {
+  res.status: eq 200
+}

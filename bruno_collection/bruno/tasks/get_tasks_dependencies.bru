@@ -1,0 +1,27 @@
+meta {
+  name: get_tasks_dependencies
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/tasks/:task_id/dependencies
+  body: none
+  auth: inherit
+}
+
+params:path {
+  task_id: 3
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 2
+  res.body[0].id: eq 1
+  res.body[1].id: eq 2
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

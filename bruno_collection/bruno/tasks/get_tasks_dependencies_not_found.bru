@@ -1,0 +1,24 @@
+meta {
+  name: get_tasks_dependencies_not_found
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base_url}}/tasks/:task_id/dependencies
+  body: none
+  auth: inherit
+}
+
+params:path {
+  task_id: 999
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
